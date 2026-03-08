@@ -47,6 +47,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        ios: {
+          separator: "hsl(var(--ios-separator))",
+          grouped: "hsl(var(--ios-grouped-bg))",
+          label: "hsl(var(--ios-label))",
+          "toggle-on": "hsl(var(--ios-toggle-on))",
+          "toggle-off": "hsl(var(--ios-toggle-off))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
