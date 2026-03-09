@@ -158,7 +158,10 @@ export function parseVocabulary(text: string): FlashCard[] {
           if (koreanMeaningRegex.test(lines[j]) && !isExampleSentence(lines[j])) {
             const korean = extractKoreanMeaning(lines[j]);
             if (korean.length >= 2) {
-              cards.push({ id: generateId(), korean, english: englishWord, createdAt: Date.now() });
+              cards.push({ 
+                id: generateId(), korean, english: englishWord, createdAt: Date.now(),
+                correctCount: 0, incorrectCount: 0, masteryLevel: "new"
+              });
               break;
             }
           }
