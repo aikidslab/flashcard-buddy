@@ -1,181 +1,127 @@
-import Tesseract from "tesseract.js";
 import type { FlashCard } from "./flashcard-store";
 import { generateId } from "./flashcard-store";
 
+function fileToBase64(file: File | string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (typeof file === "string") {
+      resolve(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let { width, height } = img;
+        const MAX_SIZE = 1500;
+        
+        if (width > height && width > MAX_SIZE) {
+          height *= MAX_SIZE / width;
+          width = MAX_SIZE;
+        } else if (height > MAX_SIZE) {
+          width *= MAX_SIZE / height;
+          height = MAX_SIZE;
+        }
+        
+        canvas.width = Math.round(width);
+        canvas.height = Math.round(height);
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = reject;
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 export async function extractTextFromImage(
   imageFile: File | string,
   onProgress?: (progress: number) => void
 ): Promise<string> {
-  const result = await Tesseract.recognize(imageFile, "kor+eng", {
-    logger: (m) => {
-      if (m.status === "recognizing text" && onProgress) {
-        onProgress(Math.round(m.progress * 100));
-      }
-    },
-  });
-  return result.data.text;
-}
+  if (onProgress) onProgress(20);
 
-const koreanRegex = /[\uAC00-\uD7AF\u1100-\u11FF]/;
-const englishWordRegex = /^[a-zA-Z][a-zA-Z\-']{1,}$/;
-// Pronunciation: starts with [ or contains only phonetic chars
-const pronunciationRegex = /^\[.+\]$/;
-// Example sentence: starts with capital letter followed by words (English sentence)
-const exampleSentenceRegex = /^[A-Z][a-z].*[.!?]$/;
-// Number badge prefix like "0201", "0202"
-const numberBadgeRegex = /^\d{3,4}\s+/;
-// Korean meaning line: contains Korean and possibly numbers (1 뜻 2 뜻 format)
-const koreanMeaningRegex = /[\uAC00-\uD7AF]{2,}/;
-// English-only sentence line (for filtering out example sentences)
-const fullEnglishSentenceRegex = /^[A-Z][a-zA-Z\s,.'!?]+[.!?]$/;
-
-function isExampleSentence(line: string): boolean {
-  // Long lines with mixed content or example sentence patterns
-  if (line.length > 40) return true;
-  if (fullEnglishSentenceRegex.test(line.trim())) return true;
-  // Contains Korean sentence endings
-  if (/[다습니까요]$/.test(line.trim())) return true;
-  return false;
-}
-
-function isPronunciation(line: string): boolean {
-  return pronunciationRegex.test(line.trim()) || /^\[.{2,12}\]/.test(line.trim());
-}
-
-function extractKoreanMeaning(line: string): string {
-  // Remove leading numbers like "1", "2", "명" "동" "형" "부" type labels
-  // Remove square brackets with part-of-speech markers
-  let cleaned = line
-    .replace(/\[[\uAC00-\uD7AF]+\]/g, "") // [명] [동] etc
-    .replace(/^[\d\s]+/, "") // leading numbers
-    .replace(/\d+\s+(?=[가-힣])/g, " ") // "1 뜻 2 뜻" → remove numbering
-    .replace(/[@®©™⊕⊖]/g, "")
-    .trim();
-
-  // Extract only Korean portion (remove English annotation if mixed)
-  // Keep Korean words, spaces, commas, parentheses
-  const koreanParts: string[] = [];
-  const segments = cleaned.split(/\s+/);
-  for (const seg of segments) {
-    if (koreanRegex.test(seg)) {
-      koreanParts.push(seg.replace(/[^가-힣,·()\s]/g, "").trim());
-    }
+  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("VITE_OPENAI_API_KEY 설정이 누락되었습니다. .env 파일에 API 키를 입력해주세요.");
   }
-  const result = koreanParts.filter(Boolean).join(" ").trim();
-  return result || cleaned;
+
+  const base64Image = await fileToBase64(imageFile);
+  
+  if (onProgress) onProgress(50); // API 요청 중
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "이 이미지에서 영단어와 한글 뜻을 추출해주세요. 발음기호(예: [sóulər]), 영어 예문, 품사 표시(예: [명], [동])는 무시하세요. 핵심 영단어와 한글 뜻을 추출하되, 한글 뜻이 여러 개인 경우(예: 1. 선장 2. 주장) 반드시 쉼표(,)를 사용해 한 줄로 이어서 모두 출력하세요(예: 선장, 주장). 반환 형태는 무조건 추가 텍스트 없이 다음의 순수 JSON 배열 스키마를 따라야 합니다: [{\"english\": \"단어\", \"korean\": \"뜻1, 뜻2\"}]"
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: base64Image
+              }
+            }
+          ]
+        }
+      ],
+      max_tokens: 2000
+    })
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    console.error("OpenAI API Error:", errorData);
+    throw new Error(`OpenAI API 오류: ${response.status} - 결제나 키 설정을 확인해주세요.`);
+  }
+
+  const data = await response.json();
+  if (onProgress) onProgress(100);
+  
+  return data.choices[0].message.content.trim();
 }
 
 export function parseVocabulary(text: string): FlashCard[] {
-  const lines = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
-
-  const cards: FlashCard[] = [];
-
-  // Strategy 1: Vocabulary-book format (English word + Korean meaning nearby)
-  // Detect if text has number badges (0201, 0202...) — structured vocabulary book
-  const hasNumberBadges = lines.some((l) => numberBadgeRegex.test(l));
-
-  if (hasNumberBadges) {
-    // Parse structured format: "0201 solar" then find Korean meaning on same/next line
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const stripped = line.replace(numberBadgeRegex, "").trim();
-
-      // Check if this looks like a vocabulary word (single English word)
-      const firstToken = stripped.split(/\s+/)[0];
-      if (englishWordRegex.test(firstToken) && firstToken.length >= 3) {
-        const englishWord = firstToken;
-
-        // Look for Korean meaning: same line after the word, or next 1-2 non-pronunciation lines
-        let korean = "";
-
-        // Check rest of current line
-        const restOfLine = stripped.slice(englishWord.length).trim();
-        if (koreanMeaningRegex.test(restOfLine) && !isExampleSentence(restOfLine)) {
-          korean = extractKoreanMeaning(restOfLine);
-        }
-
-        // Look ahead in next lines
-        if (!korean) {
-          for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
-            const nextLine = lines[j];
-            if (isPronunciation(nextLine)) continue;
-            if (isExampleSentence(nextLine)) break;
-            if (numberBadgeRegex.test(nextLine)) break;
-            if (koreanMeaningRegex.test(nextLine)) {
-              korean = extractKoreanMeaning(nextLine);
-              break;
-            }
-          }
-        }
-
-        if (englishWord && korean && korean.length >= 2) {
-          cards.push({
-            id: generateId(),
-            korean,
-            english: englishWord,
-            createdAt: Date.now(),
-            correctCount: 0,
-            incorrectCount: 0,
-            masteryLevel: "new"
-          });
-        }
-      }
-    }
+  try {
+    // OpenAI가 마크다운 코드블록(```json)을 포함하여 응답할 경우를 대비한 제거 처리
+    const cleanText = text.replace(/```json\n?/ig, '').replace(/```\n?/g, '').trim();
+    const parsed = JSON.parse(cleanText);
+    
+    if (!Array.isArray(parsed)) return [];
+    
+    const seen = new Set<string>();
+    
+    return parsed.map(item => {
+      if (!item.english || !item.korean) return null;
+      
+      const key = item.english.toLowerCase().trim();
+      if (seen.has(key)) return null;
+      seen.add(key);
+      
+      return {
+        id: generateId(),
+        english: item.english.trim(),
+        korean: item.korean.trim(),
+        createdAt: Date.now(),
+        correctCount: 0,
+        incorrectCount: 0,
+        masteryLevel: "new"
+      };
+    }).filter(Boolean) as FlashCard[];
+  } catch (e) {
+    console.error("Failed to parse OpenAI JSON response", e);
+    console.log("Raw text received:", text);
+    throw new Error("API에서 단어를 분석했으나 JSON 형식이 올바르지 않습니다.");
   }
-
-  // Strategy 2: Fallback — simple line-by-line parsing (tab/separator based)
-  if (cards.length === 0) {
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const hasKorean = koreanRegex.test(line);
-      const hasEnglish = /[a-zA-Z]{2,}/.test(line);
-
-      if (hasKorean && hasEnglish) {
-        const parts = line.split(/[\t|:\-—–]|[ ]{2,}/);
-        if (parts.length >= 2) {
-          let korean = "";
-          let english = "";
-          for (const part of parts) {
-            const trimmed = part.trim();
-            if (!trimmed) continue;
-            if (koreanRegex.test(trimmed) && !korean) korean = trimmed;
-            else if (/[a-zA-Z]{2,}/.test(trimmed) && !english) english = trimmed;
-          }
-          if (korean && english) {
-            cards.push({ 
-              id: generateId(), korean, english, createdAt: Date.now(),
-              correctCount: 0, incorrectCount: 0, masteryLevel: "new" 
-            });
-          }
-        }
-      } else if (!hasKorean && englishWordRegex.test(line.trim())) {
-        // Standalone English word — look ahead for Korean
-        const englishWord = line.trim();
-        for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
-          if (koreanMeaningRegex.test(lines[j]) && !isExampleSentence(lines[j])) {
-            const korean = extractKoreanMeaning(lines[j]);
-            if (korean.length >= 2) {
-              cards.push({ 
-                id: generateId(), korean, english: englishWord, createdAt: Date.now(),
-                correctCount: 0, incorrectCount: 0, masteryLevel: "new"
-              });
-              break;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Deduplicate by english word
-  const seen = new Set<string>();
-  return cards.filter((c) => {
-    const key = c.english.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }

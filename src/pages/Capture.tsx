@@ -60,7 +60,8 @@ export default function Capture() {
             idx === i ? { ...img, status: "done", progress: 100 } : img
           )
         );
-      } catch {
+      } catch (e: any) {
+        allRawText += (allRawText ? "\n\n" : "") + "오류 발생: " + (e.message || String(e));
         setImages((prev) =>
           prev.map((img, idx) => (idx === i ? { ...img, status: "error" } : img))
         );
