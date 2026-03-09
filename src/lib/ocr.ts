@@ -117,6 +117,9 @@ export function parseVocabulary(text: string): FlashCard[] {
             korean,
             english: englishWord,
             createdAt: Date.now(),
+            correctCount: 0,
+            incorrectCount: 0,
+            masteryLevel: "new"
           });
         }
       }
