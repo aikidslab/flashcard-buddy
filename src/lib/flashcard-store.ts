@@ -3,6 +3,11 @@ export interface FlashCard {
   korean: string;
   english: string;
   createdAt: number;
+  // Study statistics
+  correctCount: number;
+  incorrectCount: number;
+  lastStudied?: number;
+  masteryLevel: "new" | "learning" | "mastered";
 }
 
 export interface Deck {
