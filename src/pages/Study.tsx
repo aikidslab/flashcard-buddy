@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getDeck, type FlashCard } from "@/lib/flashcard-store";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, RotateCcw, ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
+import { getDeck, updateCardStats, getWeakCards, type FlashCard } from "@/lib/flashcard-store";
+import { motion } from "framer-motion";
+import { ArrowLeft, RotateCcw, ChevronLeft, ChevronRight, Shuffle, Check, X, AlertCircle } from "lucide-react";
 
 type Mode = "kr-to-en" | "en-to-kr";
+type StudyFilter = "all" | "weak";
 
 export default function Study() {
   const { id } = useParams<{ id: string }>();
@@ -12,13 +13,25 @@ export default function Study() {
   const deck = useMemo(() => (id ? getDeck(id) : undefined), [id]);
 
   const [mode, setMode] = useState<Mode>("kr-to-en");
+  const [filter, setFilter] = useState<StudyFilter>("all");
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [cards, setCards] = useState<FlashCard[]>([]);
+  const [sessionStats, setSessionStats] = useState({ correct: 0, incorrect: 0 });
 
+  // Load cards based on filter
   useEffect(() => {
-    if (deck) setCards([...deck.cards]);
-  }, [deck]);
+    if (!deck || !id) return;
+    
+    if (filter === "weak") {
+      const weakCards = getWeakCards(id);
+      setCards(weakCards.length > 0 ? weakCards : [...deck.cards]);
+    } else {
+      setCards([...deck.cards]);
+    }
+    setIndex(0);
+    setFlipped(false);
+  }, [deck, filter, id]);
 
   if (!deck) {
     return (
@@ -31,6 +44,25 @@ export default function Study() {
   const card = cards[index];
   const front = mode === "kr-to-en" ? card?.korean : card?.english;
   const back = mode === "kr-to-en" ? card?.english : card?.korean;
+
+  const handleAnswer = (isCorrect: boolean) => {
+    if (!card || !id) return;
+    
+    updateCardStats(id, card.id, isCorrect);
+    setSessionStats(prev => ({
+      correct: prev.correct + (isCorrect ? 1 : 0),
+      incorrect: prev.incorrect + (isCorrect ? 0 : 1)
+    }));
+
+    // Auto-advance to next card
+    setTimeout(() => {
+      if (index < cards.length - 1) {
+        next();
+      } else {
+        setFlipped(false);
+      }
+    }, 300);
+  };
 
   const next = () => {
     setFlipped(false);
@@ -48,10 +80,17 @@ export default function Study() {
     setCards((prev) => [...prev].sort(() => Math.random() - 0.5));
   };
 
-  const toggleMode = () => {
+  const reset = () => {
+    setIndex(0);
     setFlipped(false);
-    setMode((m) => (m === "kr-to-en" ? "en-to-kr" : "kr-to-en"));
+    setSessionStats({ correct: 0, incorrect: 0 });
   };
+
+  const weakCardsCount = id ? getWeakCards(id).length : 0;
+  const totalSessionCards = sessionStats.correct + sessionStats.incorrect;
+  const accuracy = totalSessionCards > 0 
+    ? Math.round((sessionStats.correct / totalSessionCards) * 100)
+    : 0;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -65,6 +104,35 @@ export default function Study() {
           <p className="text-muted-foreground text-xs">
             {index + 1} / {cards.length}
           </p>
+        </div>
+        {totalSessionCards > 0 && (
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">정답률</p>
+            <p className="text-sm font-bold text-accent">{accuracy}%</p>
+          </div>
+        )}
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="px-5 mb-3">
+        <div className="flex bg-secondary rounded-xl p-1 gap-1">
+          <button
+            onClick={() => setFilter("all")}
+            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
+              filter === "all" ? "bg-card text-foreground" : "text-muted-foreground"
+            }`}
+          >
+            전체 ({deck.cards.length})
+          </button>
+          <button
+            onClick={() => setFilter("weak")}
+            className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 ${
+              filter === "weak" ? "bg-card text-foreground" : "text-muted-foreground"
+            }`}
+          >
+            <AlertCircle size={14} />
+            복습 필요 ({weakCardsCount})
+          </button>
         </div>
       </div>
 
@@ -102,7 +170,7 @@ export default function Study() {
 
       {/* Flashcard */}
       <div className="flex-1 flex items-center justify-center px-5">
-        {card && (
+        {card ? (
           <div
             className="w-full max-w-sm aspect-[3/4] perspective-1000 cursor-pointer"
             onClick={() => setFlipped((f) => !f)}
@@ -127,6 +195,18 @@ export default function Study() {
                 <p className="text-xs text-muted-foreground mt-8">
                   탭하여 정답 확인
                 </p>
+                
+                {/* Card stats */}
+                {(card.correctCount > 0 || card.incorrectCount > 0) && (
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-center gap-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Check size={12} className="text-accent" /> {card.correctCount || 0}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <X size={12} className="text-destructive" /> {card.incorrectCount || 0}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Back */}
@@ -143,8 +223,42 @@ export default function Study() {
                 <p className="text-3xl font-bold text-center leading-relaxed text-accent">
                   {back}
                 </p>
+                
+                {/* Answer Buttons */}
+                <div className="absolute bottom-6 left-6 right-6 flex gap-3">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAnswer(false);
+                    }}
+                    className="flex-1 bg-destructive/10 text-destructive py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-destructive/20 transition-colors"
+                  >
+                    <X size={18} />
+                    틀림
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAnswer(true);
+                    }}
+                    className="flex-1 bg-accent/90 text-accent-foreground py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-accent transition-colors"
+                  >
+                    <Check size={18} />
+                    맞음
+                  </button>
+                </div>
               </div>
             </motion.div>
+          </div>
+        ) : (
+          <div className="text-center">
+            <p className="text-muted-foreground mb-4">학습할 카드가 없습니다</p>
+            <button
+              onClick={() => setFilter("all")}
+              className="bg-secondary text-secondary-foreground px-6 py-3 rounded-xl font-semibold text-sm"
+            >
+              전체 단어장으로 돌아가기
+            </button>
           </div>
         )}
       </div>
@@ -165,7 +279,7 @@ export default function Study() {
           <Shuffle size={20} />
         </button>
         <button
-          onClick={() => { setIndex(0); setFlipped(false); }}
+          onClick={reset}
           className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center"
         >
           <RotateCcw size={20} />

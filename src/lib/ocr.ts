@@ -117,6 +117,9 @@ export function parseVocabulary(text: string): FlashCard[] {
             korean,
             english: englishWord,
             createdAt: Date.now(),
+            correctCount: 0,
+            incorrectCount: 0,
+            masteryLevel: "new"
           });
         }
       }
@@ -142,7 +145,10 @@ export function parseVocabulary(text: string): FlashCard[] {
             else if (/[a-zA-Z]{2,}/.test(trimmed) && !english) english = trimmed;
           }
           if (korean && english) {
-            cards.push({ id: generateId(), korean, english, createdAt: Date.now() });
+            cards.push({ 
+              id: generateId(), korean, english, createdAt: Date.now(),
+              correctCount: 0, incorrectCount: 0, masteryLevel: "new" 
+            });
           }
         }
       } else if (!hasKorean && englishWordRegex.test(line.trim())) {
@@ -152,7 +158,10 @@ export function parseVocabulary(text: string): FlashCard[] {
           if (koreanMeaningRegex.test(lines[j]) && !isExampleSentence(lines[j])) {
             const korean = extractKoreanMeaning(lines[j]);
             if (korean.length >= 2) {
-              cards.push({ id: generateId(), korean, english: englishWord, createdAt: Date.now() });
+              cards.push({ 
+                id: generateId(), korean, english: englishWord, createdAt: Date.now(),
+                correctCount: 0, incorrectCount: 0, masteryLevel: "new"
+              });
               break;
             }
           }
