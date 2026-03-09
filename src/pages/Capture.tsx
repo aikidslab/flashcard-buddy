@@ -1,46 +1,91 @@
 import { useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, Image as ImageIcon, ArrowLeft, Loader2, Check, X } from "lucide-react";
+import { Camera, Image as ImageIcon, ArrowLeft, Loader2, Check, X, Plus } from "lucide-react";
 import { extractTextFromImage, parseVocabulary } from "@/lib/ocr";
 import { saveDeck, generateId, type FlashCard } from "@/lib/flashcard-store";
 import BottomNav from "@/components/BottomNav";
+
+interface ProcessingImage {
+  file: File;
+  url: string;
+  progress: number;
+  status: "pending" | "processing" | "done" | "error";
+}
 
 export default function Capture() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const [preview, setPreview] = useState<string | null>(null);
-  const [processing, setProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [images, setImages] = useState<ProcessingImage[]>([]);
   const [extractedCards, setExtractedCards] = useState<FlashCard[]>([]);
   const [rawText, setRawText] = useState("");
   const [step, setStep] = useState<"select" | "processing" | "review">("select");
   const [deckName, setDeckName] = useState("");
 
-  const handleFile = useCallback(async (file: File) => {
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    setStep("processing");
-    setProcessing(true);
-    setProgress(0);
+  const processFiles = useCallback(async (files: File[]) => {
+    if (files.length === 0) return;
 
-    try {
-      const text = await extractTextFromImage(file, setProgress);
-      setRawText(text);
-      const cards = parseVocabulary(text);
-      setExtractedCards(cards);
-      setStep("review");
-    } catch {
-      setStep("select");
-    } finally {
-      setProcessing(false);
+    const newImages: ProcessingImage[] = files.map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+      progress: 0,
+      status: "pending",
+    }));
+
+    setImages(newImages);
+    setStep("processing");
+
+    const allCards: FlashCard[] = [];
+    let allRawText = "";
+
+    for (let i = 0; i < newImages.length; i++) {
+      setImages((prev) =>
+        prev.map((img, idx) => (idx === i ? { ...img, status: "processing" } : img))
+      );
+
+      try {
+        const text = await extractTextFromImage(newImages[i].file, (progress) => {
+          setImages((prev) =>
+            prev.map((img, idx) => (idx === i ? { ...img, progress } : img))
+          );
+        });
+
+        allRawText += (allRawText ? "\n\n" : "") + text;
+        const cards = parseVocabulary(text);
+        allCards.push(...cards);
+
+        setImages((prev) =>
+          prev.map((img, idx) =>
+            idx === i ? { ...img, status: "done", progress: 100 } : img
+          )
+        );
+      } catch {
+        setImages((prev) =>
+          prev.map((img, idx) => (idx === i ? { ...img, status: "error" } : img))
+        );
+      }
     }
+
+    // Deduplicate across images
+    const seen = new Set<string>();
+    const deduplicated = allCards.filter((c) => {
+      const key = c.english.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    setRawText(allRawText);
+    setExtractedCards(deduplicated);
+    setStep("review");
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) processFiles(files);
+    // Reset input so same files can be re-selected
+    e.target.value = "";
   };
 
   const handleSave = () => {
@@ -60,12 +105,19 @@ export default function Capture() {
   };
 
   const reset = () => {
-    setPreview(null);
+    setImages([]);
     setExtractedCards([]);
     setRawText("");
     setStep("select");
     setDeckName("");
   };
+
+  const totalProgress =
+    images.length > 0
+      ? Math.round(images.reduce((sum, img) => sum + img.progress, 0) / images.length)
+      : 0;
+
+  const doneCount = images.filter((img) => img.status === "done").length;
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -83,10 +135,11 @@ export default function Capture() {
         </h1>
       </div>
 
+      {/* SELECT STEP */}
       {step === "select" && (
         <div className="px-5 mt-8 space-y-4">
           <p className="text-muted-foreground text-sm mb-6">
-            단어장 사진을 촬영하거나 갤러리에서 선택하세요.
+            단어장 사진을 여러 장 선택하거나 카메라로 촬영하세요.
           </p>
 
           <button
@@ -111,7 +164,7 @@ export default function Capture() {
             </div>
             <div className="text-left">
               <p className="font-semibold">사진 파일 선택</p>
-              <p className="text-muted-foreground text-sm">갤러리에서 사진을 선택합니다</p>
+              <p className="text-muted-foreground text-sm">갤러리에서 여러 장 선택 가능</p>
             </div>
           </button>
 
@@ -127,40 +180,107 @@ export default function Capture() {
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            multiple
             className="hidden"
             onChange={handleInputChange}
           />
         </div>
       )}
 
+      {/* PROCESSING STEP */}
       {step === "processing" && (
-        <div className="px-5 mt-8 flex flex-col items-center gap-6">
-          {preview && (
-            <img
-              src={preview}
-              alt="촬영된 이미지"
-              className="w-full max-w-sm rounded-xl object-cover max-h-64"
+        <div className="px-5 mt-6 space-y-4">
+          <p className="text-muted-foreground text-sm">
+            {doneCount} / {images.length}장 처리 중 · 전체 {totalProgress}%
+          </p>
+
+          {/* Overall progress bar */}
+          <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
+            <div
+              className="h-full bg-accent rounded-full transition-all duration-300"
+              style={{ width: `${totalProgress}%` }}
             />
-          )}
-          <div className="flex flex-col items-center gap-3 mt-4">
-            <Loader2 size={32} className="text-accent animate-spin" />
-            <p className="text-muted-foreground text-sm">
-              텍스트를 인식하고 있습니다... {progress}%
-            </p>
-            <div className="w-48 h-1.5 bg-secondary rounded-full overflow-hidden">
-              <div
-                className="h-full bg-accent rounded-full transition-all duration-300"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+          </div>
+
+          {/* Image thumbnails with individual progress */}
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            {images.map((img, i) => (
+              <div key={i} className="ios-card overflow-hidden">
+                <div className="relative">
+                  <img
+                    src={img.url}
+                    alt={`이미지 ${i + 1}`}
+                    className="w-full h-36 object-cover"
+                  />
+                  {/* Overlay for status */}
+                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center">
+                    {img.status === "processing" && (
+                      <>
+                        <Loader2 size={24} className="text-accent animate-spin mb-1" />
+                        <span className="text-xs text-white font-medium">{img.progress}%</span>
+                      </>
+                    )}
+                    {img.status === "done" && (
+                      <div className="w-8 h-8 rounded-full bg-accent/90 flex items-center justify-center">
+                        <Check size={16} className="text-accent-foreground" />
+                      </div>
+                    )}
+                    {img.status === "error" && (
+                      <div className="w-8 h-8 rounded-full bg-destructive/90 flex items-center justify-center">
+                        <X size={16} className="text-white" />
+                      </div>
+                    )}
+                    {img.status === "pending" && (
+                      <span className="text-xs text-white/60">대기 중</span>
+                    )}
+                  </div>
+                </div>
+                <div className="p-2">
+                  <div className="w-full h-1 bg-secondary rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-accent rounded-full transition-all duration-300"
+                      style={{ width: `${img.progress}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
+      {/* REVIEW STEP */}
       {step === "review" && (
         <div className="px-5 mt-2 space-y-4">
           {extractedCards.length > 0 ? (
             <>
+              {/* Summary */}
+              <div className="flex items-center gap-3 ios-card p-4">
+                <div className="flex -space-x-2">
+                  {images.slice(0, 3).map((img, i) => (
+                    <img
+                      key={i}
+                      src={img.url}
+                      className="w-10 h-10 rounded-lg object-cover border-2 border-card"
+                      alt=""
+                    />
+                  ))}
+                  {images.length > 3 && (
+                    <div className="w-10 h-10 rounded-lg bg-secondary border-2 border-card flex items-center justify-center">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        +{images.length - 3}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-sm">{images.length}장에서 인식</p>
+                  <p className="text-muted-foreground text-xs">
+                    {extractedCards.length}개 단어 발견
+                  </p>
+                </div>
+              </div>
+
               <input
                 type="text"
                 placeholder="단어장 이름 (선택사항)"
@@ -169,10 +289,6 @@ export default function Capture() {
                 className="w-full bg-input rounded-xl px-4 py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
 
-              <p className="text-muted-foreground text-sm">
-                {extractedCards.length}개의 단어가 인식되었습니다
-              </p>
-
               <div className="space-y-2">
                 {extractedCards.map((card) => (
                   <div
@@ -180,14 +296,12 @@ export default function Capture() {
                     className="ios-card p-4 flex items-center justify-between"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{card.korean}</p>
-                      <p className="text-muted-foreground text-sm truncate">
-                        {card.english}
-                      </p>
+                      <p className="font-semibold text-sm">{card.english}</p>
+                      <p className="text-muted-foreground text-sm truncate">{card.korean}</p>
                     </div>
                     <button
                       onClick={() => removeCard(card.id)}
-                      className="p-1.5 text-muted-foreground"
+                      className="p-1.5 text-muted-foreground ml-2 shrink-0"
                     >
                       <X size={16} />
                     </button>
@@ -195,19 +309,36 @@ export default function Capture() {
                 ))}
               </div>
 
+              {/* Add more images */}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full ios-card p-4 flex items-center justify-center gap-2 text-muted-foreground text-sm"
+              >
+                <Plus size={16} />
+                사진 더 추가하기
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleInputChange}
+              />
+
               <button
                 onClick={handleSave}
                 className="w-full bg-accent text-accent-foreground py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
               >
                 <Check size={18} />
-                플래시카드 만들기
+                플래시카드 만들기 ({extractedCards.length}개)
               </button>
             </>
           ) : (
             <div className="flex flex-col items-center gap-4 mt-12">
               <p className="text-muted-foreground text-center text-sm leading-relaxed">
                 단어를 인식하지 못했습니다.<br />
-                한글과 영어가 함께 있는 단어장을 촬영해주세요.
+                영어단어와 한글 뜻이 있는 단어장을 촬영해주세요.
               </p>
               {rawText && (
                 <details className="w-full ios-card p-3">
