@@ -145,7 +145,10 @@ export function parseVocabulary(text: string): FlashCard[] {
             else if (/[a-zA-Z]{2,}/.test(trimmed) && !english) english = trimmed;
           }
           if (korean && english) {
-            cards.push({ id: generateId(), korean, english, createdAt: Date.now() });
+            cards.push({ 
+              id: generateId(), korean, english, createdAt: Date.now(),
+              correctCount: 0, incorrectCount: 0, masteryLevel: "new" 
+            });
           }
         }
       } else if (!hasKorean && englishWordRegex.test(line.trim())) {
