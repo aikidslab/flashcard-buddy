@@ -139,9 +139,24 @@ export default function Capture() {
       {/* SELECT STEP */}
       {step === "select" && (
         <div className="px-5 mt-8 space-y-4">
-          <p className="text-muted-foreground text-sm mb-6">
-            단어장 사진을 여러 장 선택하거나 카메라로 촬영하세요.
-          </p>
+          <div className="flex items-center justify-between mb-6">
+            <p className="text-muted-foreground text-sm">
+              단어장 사진을 여러 장 선택하거나 카메라로 촬영하세요.
+            </p>
+            <button 
+              onClick={() => {
+                const key = prompt("OpenAI API 키를 입력하세요 (이 브라우저에만 저장됩니다):", localStorage.getItem("USER_OPENAI_API_KEY") || "");
+                if (key !== null) {
+                  localStorage.setItem("USER_OPENAI_API_KEY", key.trim());
+                  alert("API 키가 저장되었습니다!");
+                }
+              }}
+              className="text-xs text-muted-foreground bg-secondary px-3 py-1.5 rounded-full"
+            >
+              ⚙️ API 설정
+            </button>
+          </div>
+
 
           <button
             onClick={() => cameraInputRef.current?.click()}

@@ -42,9 +42,16 @@ export async function extractTextFromImage(
 ): Promise<string> {
   if (onProgress) onProgress(20);
 
-  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
+  // 로컬 스토리지에 사용자가 입력한 키가 있는지 먼저 확인
+  let apiKey = localStorage.getItem("USER_OPENAI_API_KEY");
+  
+  // 없다면 기본 환경변수 키 사용 (개발용)
   if (!apiKey) {
-    throw new Error("VITE_OPENAI_API_KEY 설정이 누락되었습니다. .env 파일에 API 키를 입력해주세요.");
+    apiKey = import.meta.env.VITE_OPENAI_API_KEY;
+  }
+  
+  if (!apiKey) {
+    throw new Error("OpenAI API 키가 설정되지 않았습니다. 'API 설정' 버튼을 눌러 키를 입력해주세요.");
   }
 
   const base64Image = await fileToBase64(imageFile);
