@@ -24,7 +24,29 @@ export default function Capture() {
   const [step, setStep] = useState<"select" | "processing" | "review">("select");
   const [deckName, setDeckName] = useState("");
 
+  const [hasApiKey, setHasApiKey] = useState(() => !!localStorage.getItem("USER_OPENAI_API_KEY"));
+  const [showApiSetup, setShowApiSetup] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState(localStorage.getItem("USER_OPENAI_API_KEY") || "");
+
+  const handleSaveApiKey = () => {
+    if (apiKeyInput.trim()) {
+      localStorage.setItem("USER_OPENAI_API_KEY", apiKeyInput.trim());
+      setHasApiKey(true);
+      setShowApiSetup(false);
+    } else {
+      localStorage.removeItem("USER_OPENAI_API_KEY");
+      setHasApiKey(false);
+    }
+  };
+
   const processFiles = useCallback(async (files: File[]) => {
+    // Check key before proceeding
+    if (!localStorage.getItem("USER_OPENAI_API_KEY") && !import.meta.env.VITE_OPENAI_API_KEY) {
+      setShowApiSetup(true);
+      alert("먼저 OpenAI API 키를 등록해주세요.");
+      return;
+    }
+
     if (files.length === 0) return;
 
     const newImages: ProcessingImage[] = files.map((file) => ({
@@ -142,25 +164,45 @@ export default function Capture() {
       {/* SELECT STEP */}
       {step === "select" && (
         <div className="px-5 mt-8 space-y-4">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <p className="text-muted-foreground text-sm">
               단어장 사진을 여러 장 선택하거나 카메라로 촬영하세요.
             </p>
             <button 
-              onClick={() => {
-                const key = prompt("OpenAI API 키를 입력하세요 (이 브라우저에만 저장됩니다):", localStorage.getItem("USER_OPENAI_API_KEY") || "");
-                if (key !== null) {
-                  localStorage.setItem("USER_OPENAI_API_KEY", key.trim());
-                  alert("API 키가 저장되었습니다!");
-                }
-              }}
-              className="text-xs text-muted-foreground bg-secondary px-3 py-1.5 rounded-full"
+              onClick={() => setShowApiSetup(!showApiSetup)}
+              className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${hasApiKey ? 'bg-secondary text-muted-foreground' : 'bg-destructive/10 text-destructive'}`}
             >
-              ⚙️ API 설정
+              {hasApiKey ? "⚙️ API 설정" : "⚠️ API 키 등록필요"}
             </button>
           </div>
 
-
+          {/* API Setup UI */}
+          {(showApiSetup || !hasApiKey) && (
+            <div className="ios-card p-5 border-2 border-primary/20 bg-primary/5 mb-6">
+              <h3 className="font-semibold text-primary mb-2 flex items-center gap-2">
+                🤖 OpenAI API 키 설정
+              </h3>
+              <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+                정확한 단어 인식을 위해 강력한 AI 시각 엔진을 사용합니다. 
+                이 키는 <strong className="text-foreground">오직 사용자님의 기기에만 안전하게 저장</strong>되며, 개발자나 타인에게 전송되지 않습니다.
+              </p>
+              <div className="flex gap-2">
+                <input 
+                  type="password" 
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder="sk-proj-..."
+                  className="flex-1 bg-background rounded-lg px-3 py-2 text-sm border outline-none focus:border-primary transition-colors"
+                />
+                <button 
+                  onClick={handleSaveApiKey}
+                  className="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold"
+                >
+                  저장
+                </button>
+              </div>
+            </div>
+          )}
           <button
             onClick={() => cameraInputRef.current?.click()}
             className="w-full ios-card p-5 flex items-center gap-4"
