@@ -6,6 +6,7 @@ import { saveDeck, generateId, type FlashCard } from "@/lib/flashcard-store";
 import BottomNav from "@/components/BottomNav";
 
 interface ProcessingImage {
+  id: string;
   file: File;
   url: string;
   progress: number;
@@ -27,27 +28,29 @@ export default function Capture() {
     if (files.length === 0) return;
 
     const newImages: ProcessingImage[] = files.map((file) => ({
+      id: generateId(),
       file,
       url: URL.createObjectURL(file),
       progress: 0,
       status: "pending",
     }));
 
-    setImages(newImages);
+    setImages(prev => [...prev, ...newImages]);
     setStep("processing");
 
     const allCards: FlashCard[] = [];
     let allRawText = "";
 
     for (let i = 0; i < newImages.length; i++) {
+      const currentId = newImages[i].id;
       setImages((prev) =>
-        prev.map((img, idx) => (idx === i ? { ...img, status: "processing" } : img))
+        prev.map((img) => (img.id === currentId ? { ...img, status: "processing" } : img))
       );
 
       try {
         const text = await extractTextFromImage(newImages[i].file, (progress) => {
           setImages((prev) =>
-            prev.map((img, idx) => (idx === i ? { ...img, progress } : img))
+            prev.map((img) => (img.id === currentId ? { ...img, progress } : img))
           );
         });
 
@@ -56,29 +59,29 @@ export default function Capture() {
         allCards.push(...cards);
 
         setImages((prev) =>
-          prev.map((img, idx) =>
-            idx === i ? { ...img, status: "done", progress: 100 } : img
+          prev.map((img) =>
+            img.id === currentId ? { ...img, status: "done", progress: 100 } : img
           )
         );
       } catch (e: any) {
         allRawText += (allRawText ? "\n\n" : "") + "오류 발생: " + (e.message || String(e));
         setImages((prev) =>
-          prev.map((img, idx) => (idx === i ? { ...img, status: "error" } : img))
+          prev.map((img) => (img.id === currentId ? { ...img, status: "error" } : img))
         );
       }
     }
 
-    // Deduplicate across images
-    const seen = new Set<string>();
-    const deduplicated = allCards.filter((c) => {
-      const key = c.english.toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
+    setRawText(prev => prev + (prev && allRawText ? "\n\n" : "") + allRawText);
+    setExtractedCards(prev => {
+      const combined = [...prev, ...allCards];
+      const seen = new Set<string>();
+      return combined.filter((c) => {
+        const key = c.english.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     });
-
-    setRawText(allRawText);
-    setExtractedCards(deduplicated);
     setStep("review");
   }, []);
 
