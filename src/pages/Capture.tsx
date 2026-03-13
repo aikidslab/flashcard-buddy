@@ -306,8 +306,8 @@ export default function Capture() {
           <>
             <section className="hero-panel p-6 md:p-8">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="glass-chip px-3 py-1 text-xs font-semibold text-primary">
-                  Smart OCR Capture
+                <span className="glass-chip px-3 py-1 text-xs font-semibold text-foreground">
+                  OCR Studio
                 </span>
                 <span
                   className={`glass-chip px-3 py-1 text-xs ${
@@ -355,7 +355,7 @@ export default function Capture() {
                       </p>
                       <h3 className="mt-2 text-2xl font-bold">잘 읽히는 이미지 유형</h3>
                     </div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
                       <Wand2 size={22} />
                     </div>
                   </div>
@@ -399,7 +399,7 @@ export default function Capture() {
               <section className="section-card p-5 md:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/14 text-primary">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
                       <KeyRound size={22} />
                     </div>
                     <div>
@@ -459,7 +459,7 @@ export default function Capture() {
                           />
                           <button
                             onClick={handleSaveApiKey}
-                            className="rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+                            className="rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_14px_28px_rgba(35,67,58,0.14)]"
                           >
                             저장
                           </button>
@@ -512,7 +512,7 @@ export default function Capture() {
                       </div>
                       <div className="action-card p-4">
                         <div className="flex items-start gap-3">
-                          <Sparkles className="mt-1 text-accent" size={18} />
+                          <Sparkles className="mt-1 text-primary" size={18} />
                           <div>
                             <p className="font-semibold">왜 API가 필요한가요?</p>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -530,7 +530,7 @@ export default function Capture() {
               <div className="space-y-4">
                 <section className="section-card p-5 md:p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
                       <ImageIcon size={22} />
                     </div>
                     <div>
@@ -551,7 +551,7 @@ export default function Capture() {
                       className="action-card w-full p-4 text-left"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
                           <Camera size={22} />
                         </div>
                         <div className="flex-1">
@@ -568,9 +568,9 @@ export default function Capture() {
                       className="action-card w-full p-4 text-left"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/14 text-primary">
-                          <ImageIcon size={22} />
-                        </div>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
+                        <ImageIcon size={22} />
+                      </div>
                         <div className="flex-1">
                           <p className="text-base font-semibold">갤러리에서 여러 장 선택</p>
                           <p className="mt-1 text-sm text-muted-foreground">
@@ -608,9 +608,9 @@ export default function Capture() {
 
                 <section className="section-card p-5 md:p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-foreground">
-                      <ShieldCheck size={22} />
-                    </div>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
+                    <ShieldCheck size={22} />
+                  </div>
                     <div>
                       <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                         촬영 팁
@@ -818,7 +818,7 @@ export default function Capture() {
                 <div className="space-y-4">
                   <section className="section-card p-5 md:p-6">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
                         <Sparkles size={22} />
                       </div>
                       <div>
@@ -867,7 +867,7 @@ export default function Capture() {
                       <button
                         onClick={handleSave}
                         disabled={validCardCount === 0}
-                        className="rounded-[1.4rem] bg-accent px-5 py-4 text-sm font-semibold text-accent-foreground shadow-[0_18px_40px_rgba(255,166,0,0.2)] disabled:opacity-50"
+                        className="rounded-[1.4rem] bg-primary px-5 py-4 text-sm font-semibold text-primary-foreground shadow-[0_18px_36px_rgba(35,67,58,0.14)] disabled:opacity-50"
                       >
                         플래시카드 만들기 ({validCardCount}개)
                       </button>
@@ -912,7 +912,7 @@ export default function Capture() {
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={addManualCard}
-                      className="rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground"
+                      className="rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
                     >
                       수동으로 카드 만들기
                     </button>

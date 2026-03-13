@@ -23,19 +23,25 @@ export default function BottomNav() {
                 key={tab.path}
                 onClick={() => navigate(tab.path)}
                 className={`flex-1 rounded-full px-4 py-2.5 transition-all ${
-                  active ? "bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" : ""
+                  active ? "bg-primary/8 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]" : ""
                 }`}
               >
                 <div className="flex items-center justify-center gap-3">
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                      active ? "bg-accent text-accent-foreground" : "bg-white/5 text-muted-foreground"
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary text-muted-foreground"
                     }`}
                   >
                     <Icon size={19} strokeWidth={active ? 2.3 : 1.8} />
                   </div>
                   <div className="min-w-0 text-left">
-                    <p className={`text-sm font-semibold ${active ? "text-foreground" : "text-muted-foreground"}`}>
+                    <p
+                      className={`text-sm font-semibold ${
+                        active ? "text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
                       {tab.label}
                     </p>
                     <p className="text-[11px] text-muted-foreground/80">{tab.hint}</p>

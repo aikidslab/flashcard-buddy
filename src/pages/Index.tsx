@@ -92,7 +92,7 @@ export default function Index() {
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button
                   onClick={() => navigate("/capture")}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_18px_40px_rgba(255,166,0,0.24)] transition-transform hover:-translate-y-0.5"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_18px_40px_rgba(35,67,58,0.16)] transition-transform hover:-translate-y-0.5"
                 >
                   새 단어장 만들기
                   <ArrowRight size={16} />
@@ -152,8 +152,8 @@ export default function Index() {
               <div className="mt-6 grid gap-3">
                 {starterSteps.map((step, index) => (
                   <div key={step.title} className="action-card p-4">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/6 text-sm font-semibold text-accent">
+                      <div className="flex items-start gap-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-secondary text-sm font-semibold text-primary">
                         0{index + 1}
                       </div>
                       <div>
@@ -176,7 +176,7 @@ export default function Index() {
                   </p>
                   <h2 className="mt-2 text-2xl font-bold">이런 흐름으로 학습돼요</h2>
                 </div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
                   <Sparkles size={22} />
                 </div>
               </div>
@@ -236,7 +236,7 @@ export default function Index() {
               </div>
               <div className="section-card p-5">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/14 text-accent">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary text-primary">
                     <BookOpen size={20} />
                   </div>
                   <div>
@@ -271,7 +271,7 @@ export default function Index() {
                 </div>
                 <button
                   onClick={() => navigate("/capture")}
-                  className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
                 >
                   <Plus size={16} />
                   단어장 추가
@@ -292,7 +292,7 @@ export default function Index() {
                           className="flex-1 text-left"
                         >
                           <div className="flex items-start gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/6 text-accent">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
                               <BookOpen size={20} />
                             </div>
                             <div className="min-w-0">
@@ -339,7 +339,7 @@ export default function Index() {
       {decks.length > 0 && (
         <button
           onClick={() => navigate("/capture")}
-          className="fixed bottom-28 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_18px_40px_rgba(255,166,0,0.22)]"
+          className="fixed bottom-28 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_18px_40px_rgba(35,67,58,0.16)]"
         >
           <Plus size={18} />
           만들기
