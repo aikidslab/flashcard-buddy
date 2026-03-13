@@ -1,11 +1,52 @@
-import { useEffect, useState, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getDeck, updateCardStats, getWeakCards, type FlashCard } from "@/lib/flashcard-store";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, RotateCcw, ChevronLeft, ChevronRight, Shuffle, Check, X, AlertCircle } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Shuffle,
+  X,
+} from "lucide-react";
+import { getDeck, getWeakCards, type FlashCard, updateCardStats } from "@/lib/flashcard-store";
 
 type Mode = "kr-to-en" | "en-to-kr";
 type StudyFilter = "all" | "weak";
+
+function shuffleCards(cards: FlashCard[]) {
+  const next = [...cards];
+
+  for (let index = next.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+  }
+
+  return next;
+}
+
+function MeaningBlock({ card, mode }: { card: FlashCard; mode: Mode }) {
+  const meanings = card.meanings?.length ? card.meanings : [card.korean];
+  const isEnglishFace = mode === "kr-to-en";
+
+  if (isEnglishFace) {
+    return <p className="text-3xl font-bold text-center leading-relaxed">{card.english}</p>;
+  }
+
+  return (
+    <div className="w-full space-y-3">
+      {meanings.map((meaning, index) => (
+        <div key={`${card.id}-${index}`} className="rounded-xl bg-background/40 px-4 py-3">
+          <p className="text-base md:text-lg font-medium leading-relaxed text-center">
+            {index + 1}. {meaning}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Study() {
   const { id } = useParams<{ id: string }>();
@@ -19,16 +60,11 @@ export default function Study() {
   const [cards, setCards] = useState<FlashCard[]>([]);
   const [sessionStats, setSessionStats] = useState({ correct: 0, incorrect: 0 });
 
-  // Load cards based on filter
   useEffect(() => {
     if (!deck || !id) return;
-    
-    if (filter === "weak") {
-      const weakCards = getWeakCards(id);
-      setCards(weakCards.length > 0 ? weakCards : [...deck.cards]);
-    } else {
-      setCards([...deck.cards]);
-    }
+
+    const sourceCards = filter === "weak" ? getWeakCards(id) : deck.cards;
+    setCards(sourceCards.length > 0 ? [...sourceCards] : [...deck.cards]);
     setIndex(0);
     setFlipped(false);
   }, [deck, filter, id]);
@@ -42,22 +78,25 @@ export default function Study() {
   }
 
   const card = cards[index];
-  const front = mode === "kr-to-en" ? card?.korean : card?.english;
-  const back = mode === "kr-to-en" ? card?.english : card?.korean;
+  const weakCardsCount = id ? getWeakCards(id).length : 0;
+  const totalSessionCards = sessionStats.correct + sessionStats.incorrect;
+  const accuracy =
+    totalSessionCards > 0 ? Math.round((sessionStats.correct / totalSessionCards) * 100) : 0;
+  const progressWidth = cards.length > 0 ? ((index + 1) / cards.length) * 100 : 0;
 
   const handleAnswer = (isCorrect: boolean) => {
     if (!card || !id) return;
-    
+
     updateCardStats(id, card.id, isCorrect);
-    setSessionStats(prev => ({
+    setSessionStats((prev) => ({
       correct: prev.correct + (isCorrect ? 1 : 0),
-      incorrect: prev.incorrect + (isCorrect ? 0 : 1)
+      incorrect: prev.incorrect + (isCorrect ? 0 : 1),
     }));
 
-    // Auto-advance to next card
     setTimeout(() => {
       if (index < cards.length - 1) {
-        next();
+        setFlipped(false);
+        setTimeout(() => setIndex((prev) => prev + 1), 150);
       } else {
         setFlipped(false);
       }
@@ -65,19 +104,21 @@ export default function Study() {
   };
 
   const next = () => {
+    if (index >= cards.length - 1) return;
     setFlipped(false);
-    setTimeout(() => setIndex((i) => Math.min(i + 1, cards.length - 1)), 150);
+    setTimeout(() => setIndex((prev) => Math.min(prev + 1, cards.length - 1)), 150);
   };
 
   const prev = () => {
+    if (index <= 0) return;
     setFlipped(false);
-    setTimeout(() => setIndex((i) => Math.max(i - 1, 0)), 150);
+    setTimeout(() => setIndex((prev) => Math.max(prev - 1, 0)), 150);
   };
 
   const shuffle = () => {
     setFlipped(false);
     setIndex(0);
-    setCards((prev) => [...prev].sort(() => Math.random() - 0.5));
+    setCards((prev) => shuffleCards(prev));
   };
 
   const reset = () => {
@@ -86,15 +127,8 @@ export default function Study() {
     setSessionStats({ correct: 0, incorrect: 0 });
   };
 
-  const weakCardsCount = id ? getWeakCards(id).length : 0;
-  const totalSessionCards = sessionStats.correct + sessionStats.incorrect;
-  const accuracy = totalSessionCards > 0 
-    ? Math.round((sessionStats.correct / totalSessionCards) * 100)
-    : 0;
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <div className="px-5 pt-14 pb-3 flex items-center gap-3">
         <button onClick={() => navigate("/")} className="p-1 -ml-1">
           <ArrowLeft size={24} />
@@ -102,7 +136,7 @@ export default function Study() {
         <div className="flex-1 min-w-0">
           <h1 className="text-xl font-bold truncate">{deck.name}</h1>
           <p className="text-muted-foreground text-xs">
-            {index + 1} / {cards.length}
+            {cards.length > 0 ? `${index + 1} / ${cards.length}` : "0 / 0"}
           </p>
         </div>
         {totalSessionCards > 0 && (
@@ -113,7 +147,6 @@ export default function Study() {
         )}
       </div>
 
-      {/* Filter Tabs */}
       <div className="px-5 mb-3">
         <div className="flex bg-secondary rounded-xl p-1 gap-1">
           <button
@@ -136,11 +169,13 @@ export default function Study() {
         </div>
       </div>
 
-      {/* Mode Toggle */}
       <div className="px-5 mb-4">
         <div className="flex bg-secondary rounded-xl p-1">
           <button
-            onClick={() => { setMode("kr-to-en"); setFlipped(false); }}
+            onClick={() => {
+              setMode("kr-to-en");
+              setFlipped(false);
+            }}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
               mode === "kr-to-en" ? "bg-card text-foreground" : "text-muted-foreground"
             }`}
@@ -148,7 +183,10 @@ export default function Study() {
             한글 → 영어
           </button>
           <button
-            onClick={() => { setMode("en-to-kr"); setFlipped(false); }}
+            onClick={() => {
+              setMode("en-to-kr");
+              setFlipped(false);
+            }}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
               mode === "en-to-kr" ? "bg-card text-foreground" : "text-muted-foreground"
             }`}
@@ -158,22 +196,20 @@ export default function Study() {
         </div>
       </div>
 
-      {/* Progress bar */}
       <div className="px-5 mb-6">
         <div className="h-1 bg-secondary rounded-full overflow-hidden">
           <div
             className="h-full bg-accent rounded-full transition-all duration-300"
-            style={{ width: `${((index + 1) / cards.length) * 100}%` }}
+            style={{ width: `${progressWidth}%` }}
           />
         </div>
       </div>
 
-      {/* Flashcard */}
       <div className="flex-1 flex items-center justify-center px-5">
         {card ? (
           <div
             className="w-full max-w-sm aspect-[3/4] perspective-1000 cursor-pointer"
-            onClick={() => setFlipped((f) => !f)}
+            onClick={() => setFlipped((prev) => !prev)}
           >
             <motion.div
               className="w-full h-full relative"
@@ -181,22 +217,22 @@ export default function Study() {
               animate={{ rotateY: flipped ? 180 : 0 }}
               transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
             >
-              {/* Front */}
               <div
-                className="absolute inset-0 ios-card flashcard-shadow flex flex-col items-center justify-center p-8 backface-hidden"
+                className="absolute inset-0 ios-card flashcard-shadow flex flex-col items-center justify-center p-6 backface-hidden"
                 style={{ backfaceVisibility: "hidden" }}
               >
                 <p className="text-xs text-muted-foreground mb-4 uppercase tracking-wider">
-                  {mode === "kr-to-en" ? "한글" : "English"}
+                  {mode === "kr-to-en" ? "한글 뜻" : "English"}
                 </p>
-                <p className="text-3xl font-bold text-center leading-relaxed">
-                  {front}
-                </p>
-                <p className="text-xs text-muted-foreground mt-8">
-                  탭하여 정답 확인
-                </p>
-                
-                {/* Card stats */}
+                <div className="w-full">
+                  {mode === "kr-to-en" ? (
+                    <MeaningBlock card={card} mode="en-to-kr" />
+                  ) : (
+                    <MeaningBlock card={card} mode="kr-to-en" />
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-8">탭하여 정답 확인</p>
+
                 {(card.correctCount > 0 || card.incorrectCount > 0) && (
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
@@ -209,26 +245,28 @@ export default function Study() {
                 )}
               </div>
 
-              {/* Back */}
               <div
-                className="absolute inset-0 ios-card flashcard-shadow flex flex-col items-center justify-center p-8"
+                className="absolute inset-0 ios-card flashcard-shadow flex flex-col items-center justify-center p-6"
                 style={{
                   backfaceVisibility: "hidden",
                   transform: "rotateY(180deg)",
                 }}
               >
                 <p className="text-xs text-accent mb-4 uppercase tracking-wider font-medium">
-                  {mode === "kr-to-en" ? "English" : "한글"}
+                  {mode === "kr-to-en" ? "English" : "한글 뜻"}
                 </p>
-                <p className="text-3xl font-bold text-center leading-relaxed text-accent">
-                  {back}
-                </p>
-                
-                {/* Answer Buttons */}
+                <div className="w-full">
+                  {mode === "kr-to-en" ? (
+                    <MeaningBlock card={card} mode="kr-to-en" />
+                  ) : (
+                    <MeaningBlock card={card} mode="en-to-kr" />
+                  )}
+                </div>
+
                 <div className="absolute bottom-6 left-6 right-6 flex gap-3">
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={(event) => {
+                      event.stopPropagation();
                       handleAnswer(false);
                     }}
                     className="flex-1 bg-destructive/10 text-destructive py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-destructive/20 transition-colors"
@@ -237,8 +275,8 @@ export default function Study() {
                     틀림
                   </button>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={(event) => {
+                      event.stopPropagation();
                       handleAnswer(true);
                     }}
                     className="flex-1 bg-accent/90 text-accent-foreground py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-accent transition-colors"
@@ -263,18 +301,18 @@ export default function Study() {
         )}
       </div>
 
-      {/* Controls */}
       <div className="px-5 py-8 flex items-center justify-center gap-6">
         <button
           onClick={prev}
-          disabled={index === 0}
+          disabled={index === 0 || cards.length === 0}
           className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center disabled:opacity-30"
         >
           <ChevronLeft size={24} />
         </button>
         <button
           onClick={shuffle}
-          className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center"
+          disabled={cards.length <= 1}
+          className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center disabled:opacity-30"
         >
           <Shuffle size={20} />
         </button>
@@ -286,7 +324,7 @@ export default function Study() {
         </button>
         <button
           onClick={next}
-          disabled={index === cards.length - 1}
+          disabled={cards.length === 0 || index === cards.length - 1}
           className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center disabled:opacity-30"
         >
           <ChevronRight size={24} />
