@@ -1,73 +1,17 @@
-# Welcome to your Lovable project
+# 사진 단어장 · Flashcard Buddy
 
-## Project info
+영어 단어집 사진에서 단어와 뜻을 추출해 한국어 뜻풀이 카드로 복습하는 웹 앱입니다.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## 사용 방법
 
-## How can I edit this code?
+1. 홈에서 **사진으로 단어장 만들기**를 누릅니다.
+2. 본인의 OpenAI API 키를 입력하고 사진을 선택합니다. 추출을 실행하면 사진이 OpenAI로 전송되며 API 사용료가 발생할 수 있습니다.
+3. 추출한 단어와 뜻을 검토한 뒤 단어장을 저장합니다.
+4. 홈의 **내 단어장**에서 저장한 단어장을 열어 복습합니다.
 
-There are several ways of editing your application.
+단어장은 현재 브라우저에 저장됩니다. 사이트 데이터를 지우면 단어장도 지워집니다. API 키는 기본적으로 브라우저 세션에 저장되며 공용 기기에서는 장기 저장을 피하세요.
 
-**Use Lovable**
+## 로컬 실행
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+프로젝트 폴더에서 `npm ci`를 실행한 뒤 `npm run dev`를 실행하고 터미널에 표시된 주소를 엽니다.
+배포용 빌드는 `npm run build`, 빌드 확인은 `npm run preview`로 실행합니다.
