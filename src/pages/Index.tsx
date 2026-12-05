@@ -40,7 +40,7 @@ export default function Index() {
       <div className="page-shell space-y-4 px-0 pt-4">
         <header className="px-1 pt-2">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Flashcard Buddy
+            AI키즈랩 · Flashcard Buddy
           </p>
           <div className="mt-2 flex items-start justify-between gap-4">
             <div>
@@ -60,20 +60,9 @@ export default function Index() {
         </header>
 
         <section className="hero-panel px-5 py-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="glass-chip px-3 py-1 text-[11px] font-medium">
-              모바일 빠른 시작
-            </span>
-            <span className="glass-chip px-3 py-1 text-[11px]">
-              사진 여러 장 지원
-            </span>
-          </div>
-
-          <div className="mt-4">
+          <div>
             <h2 className="text-xl font-semibold leading-snug">
-              촬영하고,
-              <br />
-              검토한 뒤 바로 외우기
+              단어집 사진으로 학습 카드 만들기
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               영어 단어집 페이지를 올리면 다의어까지 정리해서 플래시카드로 바꿉니다.
@@ -93,7 +82,7 @@ export default function Index() {
             onClick={() => navigate("/capture")}
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-primary"
           >
-            지금 만들기
+            사진으로 단어장 만들기
             <ArrowRight size={15} />
           </button>
         </section>
